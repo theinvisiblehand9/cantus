@@ -1,0 +1,9 @@
+{
+  "id": "woodshed",
+  "name": "The Woodshed",
+  "version": "1.4.0",
+  "minAppVersion": "0.15.0",
+  "description": "Browse and play your downloaded jam recordings as continuous playlists from a sidebar panel.",
+  "author": "Soren",
+  "isDesktopOnly": false
+}

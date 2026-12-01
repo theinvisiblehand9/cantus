@@ -5,22 +5,28 @@ import {
 	PluginSettingTab,
 	Setting,
 	TFolder,
+	Notice,
 	TFile,
 	TAbstractFile,
 	WorkspaceLeaf,
 	setIcon,
 } from 'obsidian';
+import { Mp3Converter, canConvert, isConvertible } from './convert';
 
 const VIEW_TYPE = 'woodshed-view';
-const AUDIO_EXTENSIONS = ['mp3', 'wav', 'm4a', 'ogg', 'flac'];
+// webm and mkv are video downloads; the audio element plays their sound track.
+const AUDIO_EXTENSIONS = ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'opus', 'flac', 'webm', 'mkv', 'mp4', 'mov'];
 const REFRESH_DEBOUNCE_MS = 400;
 
 interface WoodshedSettings {
 	jamsFolder: string;
+	// Turn new non-mp3 files in the folder into mp3 (desktop only).
+	convertToMp3: boolean;
 }
 
 const DEFAULT_SETTINGS: WoodshedSettings = {
 	jamsFolder: 'Jams',
+	convertToMp3: false,
 };
 
 // "3:07", or "1:02:45" past an hour; "0:00" while the length is unknown.
@@ -379,6 +385,12 @@ class WoodshedView extends ItemView {
 
 export default class WoodshedPlugin extends Plugin {
 	settings: WoodshedSettings = DEFAULT_SETTINGS;
+	converter: Mp3Converter | null = null;
+
+	isUnderJams(path?: string): boolean {
+		const root = this.settings.jamsFolder;
+		return !!path && path.startsWith(root + '/');
+	}
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -391,15 +403,38 @@ export default class WoodshedPlugin extends Plugin {
 
 		this.addCommand({
 			id: 'open-woodshed',
-			name: 'Open The Woodshed',
+			name: 'Open player',
 			callback: () => this.activateView(),
 		});
 
 		this.addSettingTab(new WoodshedSettingTab(this.app, this));
+
+		// Files that land in the jams folder (added, or moved in from elsewhere)
+		// get converted when the setting is on. Registered after the layout is
+		// ready, because Obsidian reports every existing file as "created" while
+		// it loads the vault.
+		if (canConvert()) {
+			this.converter = new Mp3Converter(this.app);
+			this.app.workspace.onLayoutReady(() => {
+				const consider = (f: TAbstractFile, oldPath?: string) => {
+					if (!this.settings.convertToMp3 || !(f instanceof TFile) || !isConvertible(f)) return;
+					if (!this.isUnderJams(f.path) || (oldPath && this.isUnderJams(oldPath))) return;
+					this.converter?.enqueue(f);
+				};
+				this.registerEvent(this.app.vault.on('create', (f) => consider(f)));
+				this.registerEvent(this.app.vault.on('rename', (f, oldPath) => consider(f, oldPath)));
+			});
+		}
+	}
+
+	convertExisting(): number {
+		const root = this.app.vault.getAbstractFileByPath(this.settings.jamsFolder);
+		if (!this.converter || !(root instanceof TFolder)) return 0;
+		return this.converter.enqueueFolder(root);
 	}
 
 	onunload(): void {
-		this.app.workspace.detachLeavesOfType(VIEW_TYPE);
+		this.converter?.destroy();
 	}
 
 	async activateView(): Promise<void> {
@@ -415,7 +450,10 @@ export default class WoodshedPlugin extends Plugin {
 	async loadSettings(): Promise<void> {
 		const saved = (await this.loadData()) ?? {};
 		// Settings from older versions (the unused Apple Music key) are dropped.
-		this.settings = { jamsFolder: saved.jamsFolder ?? DEFAULT_SETTINGS.jamsFolder };
+		this.settings = {
+			jamsFolder: saved.jamsFolder ?? DEFAULT_SETTINGS.jamsFolder,
+			convertToMp3: saved.convertToMp3 === true,
+		};
 	}
 
 	async saveSettings(): Promise<void> {
@@ -447,5 +485,35 @@ class WoodshedSettingTab extends PluginSettingTab {
 						await this.plugin.saveSettings();
 					})
 			);
+
+		const desktop = canConvert();
+		new Setting(containerEl)
+			.setName('Convert new files to mp3')
+			.setDesc(
+				desktop
+					? 'Audio and video files added to the jams folder (webm, mkv, mp4, m4a, flac, wav and others) become mp3 files. The original goes to the trash. Long recordings take a minute or so each.'
+					: 'Available in the desktop app. The mp3 files it makes sync to your phone like any other file.'
+			)
+			.addToggle((toggle) =>
+				toggle
+					.setDisabled(!desktop)
+					.setValue(desktop && this.plugin.settings.convertToMp3)
+					.onChange(async (value) => {
+						this.plugin.settings.convertToMp3 = value;
+						await this.plugin.saveSettings();
+					})
+			);
+
+		if (desktop) {
+			new Setting(containerEl)
+				.setName('Convert existing files')
+				.setDesc('Converts the files already in the jams folder that are not mp3, the same way.')
+				.addButton((button) =>
+					button.setButtonText('Convert now').onClick(() => {
+						const n = this.plugin.convertExisting();
+						new Notice(n ? `The Woodshed: converting ${n} file${n === 1 ? '' : 's'} to mp3.` : 'The Woodshed: no files to convert.');
+					})
+				);
+		}
 	}
 }

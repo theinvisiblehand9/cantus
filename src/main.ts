@@ -3,7 +3,6 @@ import {
 	ItemView,
 	Plugin,
 	PluginSettingTab,
-	Setting,
 	TFolder,
 	Notice,
 	TFile,
@@ -11,6 +10,8 @@ import {
 	WorkspaceLeaf,
 	setIcon,
 } from 'obsidian';
+import type { SettingDefinitionItem } from 'obsidian';
+import { renderDefinitions } from './settings-compat';
 import { Mp3Converter, canConvert, isConvertible, isDownloadPiece } from './convert';
 
 const VIEW_TYPE = 'cantus-view';
@@ -472,51 +473,65 @@ class CantusSettingTab extends PluginSettingTab {
 		this.plugin = plugin;
 	}
 
-	display(): void {
-		const { containerEl } = this;
-		containerEl.empty();
-
-		new Setting(containerEl)
-			.setName('Music folder')
-			.setDesc('Vault-relative folder the sidebar browses and plays as playlists.')
-			.addText((text) =>
-				text
-					.setPlaceholder(DEFAULT_SETTINGS.jamsFolder)
-					.setValue(this.plugin.settings.jamsFolder)
-					.onChange(async (value) => {
-						this.plugin.settings.jamsFolder = value.trim() || DEFAULT_SETTINGS.jamsFolder;
-						await this.plugin.saveSettings();
-					})
-			);
-
+	// Obsidian 1.13+ draws the tab from these and lists them in settings search.
+	getSettingDefinitions(): SettingDefinitionItem[] {
+		const st = this.plugin.settings;
 		const desktop = canConvert();
-		new Setting(containerEl)
-			.setName('Convert new files to mp3')
-			.setDesc(
-				desktop
+		return [
+			{
+				name: 'Music folder',
+				desc: 'Vault-relative folder the sidebar browses and plays as playlists.',
+				aliases: ['playlist', 'library', 'folder'],
+				render: (setting) => {
+					setting.addText((text) =>
+						text
+							.setPlaceholder(DEFAULT_SETTINGS.jamsFolder)
+							.setValue(st.jamsFolder)
+							.onChange(async (value) => {
+								st.jamsFolder = value.trim() || DEFAULT_SETTINGS.jamsFolder;
+								await this.plugin.saveSettings();
+							})
+					);
+				},
+			},
+			{
+				name: 'Convert new files to mp3',
+				desc: desktop
 					? 'Audio and video files added to the music folder (webm, mkv, mp4, m4a, flac, wav and others) become mp3 files. The original goes to the trash. Long recordings take a minute or so each.'
-					: 'Available in the desktop app. The mp3 files it makes sync to your phone like any other file.'
-			)
-			.addToggle((toggle) =>
-				toggle
-					.setDisabled(!desktop)
-					.setValue(desktop && this.plugin.settings.convertToMp3)
-					.onChange(async (value) => {
-						this.plugin.settings.convertToMp3 = value;
-						await this.plugin.saveSettings();
-					})
-			);
+					: 'Available in the desktop app. The mp3 files it makes sync to your phone like any other file.',
+				aliases: ['mp3', 'convert', 'video', 'webm', 'mp4'],
+				render: (setting) => {
+					setting.addToggle((toggle) =>
+						toggle
+							.setDisabled(!desktop)
+							.setValue(desktop && st.convertToMp3)
+							.onChange(async (value) => {
+								st.convertToMp3 = value;
+								await this.plugin.saveSettings();
+							})
+					);
+				},
+			},
+			{
+				name: 'Convert existing files',
+				desc: 'Converts the files already in the music folder that are not mp3, the same way.',
+				aliases: ['mp3', 'convert'],
+				visible: desktop,
+				render: (setting) => {
+					setting.addButton((button) =>
+						button.setButtonText('Convert now').onClick(() => {
+							const n = this.plugin.convertExisting();
+							new Notice(n ? `Cantus: converting ${n} file${n === 1 ? '' : 's'} to mp3.` : 'Cantus: no files to convert.');
+						})
+					);
+				},
+			},
+		];
+	}
 
-		if (desktop) {
-			new Setting(containerEl)
-				.setName('Convert existing files')
-				.setDesc('Converts the files already in the music folder that are not mp3, the same way.')
-				.addButton((button) =>
-					button.setButtonText('Convert now').onClick(() => {
-						const n = this.plugin.convertExisting();
-						new Notice(n ? `Cantus: converting ${n} file${n === 1 ? '' : 's'} to mp3.` : 'Cantus: no files to convert.');
-					})
-				);
-		}
+	// For Obsidian before 1.13, which calls display() instead.
+	display(): void {
+		this.containerEl.empty();
+		renderDefinitions(this.containerEl, this.getSettingDefinitions());
 	}
 }

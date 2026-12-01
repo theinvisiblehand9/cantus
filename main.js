@@ -23,10 +23,62 @@ __export(main_exports, {
   default: () => CantusPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian2 = require("obsidian");
+var import_obsidian3 = require("obsidian");
+
+// src/settings-compat.ts
+var import_obsidian = require("obsidian");
+function isVisible(visible) {
+  return typeof visible === "function" ? visible() : visible !== false;
+}
+function renderDefinitions(containerEl, items) {
+  var _a;
+  for (const item of items) {
+    if (!isVisible(item.visible))
+      continue;
+    if ("type" in item && (item.type === "group" || item.type === "list")) {
+      if (item.heading)
+        new import_obsidian.Setting(containerEl).setName(item.heading).setHeading();
+      const children = (_a = item.items) != null ? _a : [];
+      children.forEach((child, index) => {
+        if (!isVisible(child.visible) || !("name" in child))
+          return;
+        const setting = new import_obsidian.Setting(containerEl);
+        if (child.name)
+          setting.setName(child.name);
+        if (child.desc)
+          setting.setDesc(child.desc);
+        if ("render" in child && child.render)
+          child.render(setting, void 0);
+        if (item.type === "list" && "onDelete" in item && item.onDelete) {
+          const onDelete = item.onDelete;
+          setting.addExtraButton(
+            (button) => button.setIcon("trash-2").setTooltip("Remove").onClick(() => onDelete(index))
+          );
+        }
+      });
+      if (item.type === "list" && children.length === 0 && "emptyState" in item && item.emptyState) {
+        new import_obsidian.Setting(containerEl).setDesc(item.emptyState);
+      }
+      if (item.type === "list" && "addItem" in item && item.addItem) {
+        const add = item.addItem;
+        new import_obsidian.Setting(containerEl).addButton(
+          (button) => button.setButtonText(add.name).onClick(() => add.action(button.buttonEl))
+        );
+      }
+      continue;
+    }
+    if ("render" in item && item.render) {
+      const setting = new import_obsidian.Setting(containerEl);
+      setting.setName(item.name);
+      if (item.desc)
+        setting.setDesc(item.desc);
+      item.render(setting, void 0);
+    }
+  }
+}
 
 // src/convert.ts
-var import_obsidian = require("obsidian");
+var import_obsidian2 = require("obsidian");
 
 // src/aiff.ts
 function readExtended(view, at) {
@@ -148,7 +200,7 @@ var KBPS = 256;
 var SETTLE_MS = 1500;
 var SETTLE_TRIES = 40;
 function canConvert() {
-  return import_obsidian.Platform.isDesktopApp;
+  return import_obsidian2.Platform.isDesktopApp;
 }
 function isDownloadPiece(file) {
   return /\.f\d{2,4}(-\d+)?$/.test(file.basename);
@@ -178,9 +230,9 @@ var Mp3Converter = class {
     let count = 0;
     const walk = (f) => {
       for (const c of f.children) {
-        if (c instanceof import_obsidian.TFolder)
+        if (c instanceof import_obsidian2.TFolder)
           walk(c);
-        else if (c instanceof import_obsidian.TFile && isConvertible(c) && !this.queued.has(c.path)) {
+        else if (c instanceof import_obsidian2.TFile && isConvertible(c) && !this.queued.has(c.path)) {
           this.enqueue(c);
           count++;
         }
@@ -233,19 +285,19 @@ var Mp3Converter = class {
     var _a, _b;
     if (!await this.waitUntilSettled(file) || this.stopped)
       return;
-    const target = (0, import_obsidian.normalizePath)(`${(_b = (_a = file.parent) == null ? void 0 : _a.path) != null ? _b : ""}/${file.basename}.mp3`);
+    const target = (0, import_obsidian2.normalizePath)(`${(_b = (_a = file.parent) == null ? void 0 : _a.path) != null ? _b : ""}/${file.basename}.mp3`);
     if (this.app.vault.getAbstractFileByPath(target)) {
-      new import_obsidian.Notice(`Cantus: ${file.basename}.mp3 already exists, so ${file.name} was left as it is.`);
+      new import_obsidian2.Notice(`Cantus: ${file.basename}.mp3 already exists, so ${file.name} was left as it is.`);
       return;
     }
-    const notice = new import_obsidian.Notice(`Converting ${file.basename} to mp3\u2026`, 0);
+    const notice = new import_obsidian2.Notice(`Converting ${file.basename} to mp3\u2026`, 0);
     try {
       let data = await this.app.vault.readBinary(file);
       if (isAiff(data)) {
         const wav = aiffToWav(data);
         if (!wav) {
           notice.hide();
-          new import_obsidian.Notice(`Cantus can't read compressed AIFF files like ${file.name}, so it was left as it is.`);
+          new import_obsidian2.Notice(`Cantus can't read compressed AIFF files like ${file.name}, so it was left as it is.`);
           return;
         }
         data = wav;
@@ -255,7 +307,7 @@ var Mp3Converter = class {
         audio = await new OfflineAudioContext(2, 1, SAMPLE_RATE).decodeAudioData(data);
       } catch (e) {
         notice.hide();
-        new import_obsidian.Notice(`Cantus couldn't read the audio in ${file.name}, so it was left as it is.`);
+        new import_obsidian2.Notice(`Cantus couldn't read the audio in ${file.name}, so it was left as it is.`);
         return;
       }
       const channels = [];
@@ -268,17 +320,17 @@ var Mp3Converter = class {
         return;
       if (this.app.vault.getAbstractFileByPath(target)) {
         notice.hide();
-        new import_obsidian.Notice(`Cantus: ${file.basename}.mp3 appeared meanwhile, so ${file.name} was left as it is.`);
+        new import_obsidian2.Notice(`Cantus: ${file.basename}.mp3 appeared meanwhile, so ${file.name} was left as it is.`);
         return;
       }
       await this.app.vault.createBinary(target, mp3);
       if (this.app.vault.getAbstractFileByPath(file.path) === file)
         await this.app.fileManager.trashFile(file);
       notice.hide();
-      new import_obsidian.Notice(`Converted ${file.basename} to mp3.`);
+      new import_obsidian2.Notice(`Converted ${file.basename} to mp3.`);
     } catch (err) {
       notice.hide();
-      new import_obsidian.Notice(`Cantus couldn't convert ${file.name}: ${err instanceof Error ? err.message : String(err)}`);
+      new import_obsidian2.Notice(`Cantus couldn't convert ${file.name}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
   getWorker() {
@@ -344,7 +396,7 @@ function formatTime(sec) {
   const s = String(total % 60).padStart(2, "0");
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 }
-var CantusView = class extends import_obsidian2.ItemView {
+var CantusView = class extends import_obsidian3.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.currentPlaylist = [];
@@ -377,7 +429,7 @@ var CantusView = class extends import_obsidian2.ItemView {
     this.cardEl = container.createDiv({ cls: "ws-player ws-idle" });
     const top = this.cardEl.createDiv({ cls: "ws-player-top" });
     this.artEl = top.createDiv({ cls: "ws-art" });
-    (0, import_obsidian2.setIcon)(this.artEl, "music");
+    (0, import_obsidian3.setIcon)(this.artEl, "music");
     const meta = top.createDiv({ cls: "ws-meta" });
     this.titleEl = meta.createDiv({ cls: "ws-np-title", text: "Not playing" });
     this.subtitleEl = meta.createDiv({ cls: "ws-np-sub", text: "Pick a jam below" });
@@ -430,7 +482,7 @@ var CantusView = class extends import_obsidian2.ItemView {
   }
   transportButton(parent, icon, label, onClick) {
     const btn = parent.createEl("button", { cls: "ws-btn", attr: { "aria-label": label } });
-    (0, import_obsidian2.setIcon)(btn, icon);
+    (0, import_obsidian3.setIcon)(btn, icon);
     btn.addEventListener("click", onClick);
     return btn;
   }
@@ -441,7 +493,7 @@ var CantusView = class extends import_obsidian2.ItemView {
   renderTree() {
     this.browserEl.empty();
     const rootFolder = this.app.vault.getAbstractFileByPath(this.rootPath);
-    if (!rootFolder || !(rootFolder instanceof import_obsidian2.TFolder)) {
+    if (!rootFolder || !(rootFolder instanceof import_obsidian3.TFolder)) {
       this.countEl.setText("");
       const empty = this.browserEl.createDiv({ cls: "ws-empty" });
       empty.createDiv({ text: `Folder not found: ${this.rootPath}` });
@@ -478,7 +530,7 @@ var CantusView = class extends import_obsidian2.ItemView {
         this.playCurrent();
       });
     });
-    const subfolders = folder.children.filter((c) => c instanceof import_obsidian2.TFolder).filter((f) => this.folderHasAudio(f)).sort((a, b) => a.name.localeCompare(b.name, void 0, { numeric: true }));
+    const subfolders = folder.children.filter((c) => c instanceof import_obsidian3.TFolder).filter((f) => this.folderHasAudio(f)).sort((a, b) => a.name.localeCompare(b.name, void 0, { numeric: true }));
     subfolders.forEach((sub) => this.renderFolderNode(sub, container, depth));
   }
   renderFolderNode(folder, parentEl, depth) {
@@ -487,11 +539,11 @@ var CantusView = class extends import_obsidian2.ItemView {
     const head = nodeEl.createDiv({ cls: "ws-row ws-folder-head" });
     head.style.setProperty("--ws-depth", String(depth));
     const icon = head.createDiv({ cls: "ws-lead ws-folder-icon" });
-    (0, import_obsidian2.setIcon)(icon, "folder");
+    (0, import_obsidian3.setIcon)(icon, "folder");
     head.createDiv({ cls: "ws-row-title", text: folder.name });
     head.createDiv({ cls: "ws-row-count", text: `${this.countAudioRecursive(folder)}` });
     const chevron = head.createDiv({ cls: "ws-chevron" });
-    (0, import_obsidian2.setIcon)(chevron, "chevron-right");
+    (0, import_obsidian3.setIcon)(chevron, "chevron-right");
     const body = nodeEl.createDiv({ cls: "ws-folder-body" });
     const inner = body.createDiv({ cls: "ws-folder-inner" });
     head.addEventListener("click", () => {
@@ -505,17 +557,17 @@ var CantusView = class extends import_obsidian2.ItemView {
     this.renderFolderContents(folder, inner, depth + 1);
   }
   getDirectAudioFiles(folder) {
-    return folder.children.filter((c) => c instanceof import_obsidian2.TFile && AUDIO_EXTENSIONS.includes(c.extension.toLowerCase()) && !isDownloadPiece(c)).sort((a, b) => a.name.localeCompare(b.name, void 0, { numeric: true }));
+    return folder.children.filter((c) => c instanceof import_obsidian3.TFile && AUDIO_EXTENSIONS.includes(c.extension.toLowerCase()) && !isDownloadPiece(c)).sort((a, b) => a.name.localeCompare(b.name, void 0, { numeric: true }));
   }
   folderHasAudio(folder) {
     if (this.getDirectAudioFiles(folder).length > 0)
       return true;
-    return folder.children.some((c) => c instanceof import_obsidian2.TFolder && this.folderHasAudio(c));
+    return folder.children.some((c) => c instanceof import_obsidian3.TFolder && this.folderHasAudio(c));
   }
   countAudioRecursive(folder) {
     let count = this.getDirectAudioFiles(folder).length;
     for (const child of folder.children) {
-      if (child instanceof import_obsidian2.TFolder)
+      if (child instanceof import_obsidian3.TFolder)
         count += this.countAudioRecursive(child);
     }
     return count;
@@ -560,7 +612,7 @@ var CantusView = class extends import_obsidian2.ItemView {
   }
   updatePlayState() {
     const playing = !this.audioEl.paused;
-    (0, import_obsidian2.setIcon)(this.playBtn, playing ? "pause" : "play");
+    (0, import_obsidian3.setIcon)(this.playBtn, playing ? "pause" : "play");
     this.playBtn.setAttr("aria-label", playing ? "Pause" : "Play");
     this.cardEl.toggleClass("ws-playing", playing);
     this.browserEl.toggleClass("ws-is-playing", playing);
@@ -636,7 +688,7 @@ var CantusView = class extends import_obsidian2.ItemView {
     }
   }
 };
-var CantusPlugin = class extends import_obsidian2.Plugin {
+var CantusPlugin = class extends import_obsidian3.Plugin {
   constructor() {
     super(...arguments);
     this.settings = DEFAULT_SETTINGS;
@@ -663,7 +715,7 @@ var CantusPlugin = class extends import_obsidian2.Plugin {
       this.app.workspace.onLayoutReady(() => {
         const consider = (f, oldPath) => {
           var _a;
-          if (!this.settings.convertToMp3 || !(f instanceof import_obsidian2.TFile) || !isConvertible(f))
+          if (!this.settings.convertToMp3 || !(f instanceof import_obsidian3.TFile) || !isConvertible(f))
             return;
           if (!this.isUnderJams(f.path) || oldPath && this.isUnderJams(oldPath))
             return;
@@ -676,7 +728,7 @@ var CantusPlugin = class extends import_obsidian2.Plugin {
   }
   convertExisting() {
     const root = this.app.vault.getAbstractFileByPath(this.settings.jamsFolder);
-    if (!this.converter || !(root instanceof import_obsidian2.TFolder))
+    if (!this.converter || !(root instanceof import_obsidian3.TFolder))
       return 0;
     return this.converter.enqueueFolder(root);
   }
@@ -705,36 +757,61 @@ var CantusPlugin = class extends import_obsidian2.Plugin {
     await this.saveData(this.settings);
   }
 };
-var CantusSettingTab = class extends import_obsidian2.PluginSettingTab {
+var CantusSettingTab = class extends import_obsidian3.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
   }
-  display() {
-    const { containerEl } = this;
-    containerEl.empty();
-    new import_obsidian2.Setting(containerEl).setName("Music folder").setDesc("Vault-relative folder the sidebar browses and plays as playlists.").addText(
-      (text) => text.setPlaceholder(DEFAULT_SETTINGS.jamsFolder).setValue(this.plugin.settings.jamsFolder).onChange(async (value) => {
-        this.plugin.settings.jamsFolder = value.trim() || DEFAULT_SETTINGS.jamsFolder;
-        await this.plugin.saveSettings();
-      })
-    );
+  // Obsidian 1.13+ draws the tab from these and lists them in settings search.
+  getSettingDefinitions() {
+    const st = this.plugin.settings;
     const desktop = canConvert();
-    new import_obsidian2.Setting(containerEl).setName("Convert new files to mp3").setDesc(
-      desktop ? "Audio and video files added to the music folder (webm, mkv, mp4, m4a, flac, wav and others) become mp3 files. The original goes to the trash. Long recordings take a minute or so each." : "Available in the desktop app. The mp3 files it makes sync to your phone like any other file."
-    ).addToggle(
-      (toggle) => toggle.setDisabled(!desktop).setValue(desktop && this.plugin.settings.convertToMp3).onChange(async (value) => {
-        this.plugin.settings.convertToMp3 = value;
-        await this.plugin.saveSettings();
-      })
-    );
-    if (desktop) {
-      new import_obsidian2.Setting(containerEl).setName("Convert existing files").setDesc("Converts the files already in the music folder that are not mp3, the same way.").addButton(
-        (button) => button.setButtonText("Convert now").onClick(() => {
-          const n = this.plugin.convertExisting();
-          new import_obsidian2.Notice(n ? `Cantus: converting ${n} file${n === 1 ? "" : "s"} to mp3.` : "Cantus: no files to convert.");
-        })
-      );
-    }
+    return [
+      {
+        name: "Music folder",
+        desc: "Vault-relative folder the sidebar browses and plays as playlists.",
+        aliases: ["playlist", "library", "folder"],
+        render: (setting) => {
+          setting.addText(
+            (text) => text.setPlaceholder(DEFAULT_SETTINGS.jamsFolder).setValue(st.jamsFolder).onChange(async (value) => {
+              st.jamsFolder = value.trim() || DEFAULT_SETTINGS.jamsFolder;
+              await this.plugin.saveSettings();
+            })
+          );
+        }
+      },
+      {
+        name: "Convert new files to mp3",
+        desc: desktop ? "Audio and video files added to the music folder (webm, mkv, mp4, m4a, flac, wav and others) become mp3 files. The original goes to the trash. Long recordings take a minute or so each." : "Available in the desktop app. The mp3 files it makes sync to your phone like any other file.",
+        aliases: ["mp3", "convert", "video", "webm", "mp4"],
+        render: (setting) => {
+          setting.addToggle(
+            (toggle) => toggle.setDisabled(!desktop).setValue(desktop && st.convertToMp3).onChange(async (value) => {
+              st.convertToMp3 = value;
+              await this.plugin.saveSettings();
+            })
+          );
+        }
+      },
+      {
+        name: "Convert existing files",
+        desc: "Converts the files already in the music folder that are not mp3, the same way.",
+        aliases: ["mp3", "convert"],
+        visible: desktop,
+        render: (setting) => {
+          setting.addButton(
+            (button) => button.setButtonText("Convert now").onClick(() => {
+              const n = this.plugin.convertExisting();
+              new import_obsidian3.Notice(n ? `Cantus: converting ${n} file${n === 1 ? "" : "s"} to mp3.` : "Cantus: no files to convert.");
+            })
+          );
+        }
+      }
+    ];
+  }
+  // For Obsidian before 1.13, which calls display() instead.
+  display() {
+    this.containerEl.empty();
+    renderDefinitions(this.containerEl, this.getSettingDefinitions());
   }
 };

@@ -1,8 +1,8 @@
 {
   "id": "cantus",
   "name": "Cantus",
-  "version": "1.6.0",
-  "minAppVersion": "1.6.6",
+  "version": "1.6.1",
+  "minAppVersion": "1.7.2",
   "description": "Play the music in a vault folder from a sidebar library, and optionally turn new files into mp3.",
   "author": "Soren",
   "isDesktopOnly": false

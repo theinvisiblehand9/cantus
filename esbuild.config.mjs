@@ -1,6 +1,6 @@
 import esbuild from 'esbuild';
 import process from 'process';
-import builtins from 'builtin-modules';
+import { builtinModules } from 'node:module';
 
 const banner = `/* cantus — built from src/main.ts, do not edit main.js by hand */`;
 
@@ -26,7 +26,7 @@ const context = await esbuild.context({
 	define: { ENCODER_WORKER_SRC: JSON.stringify(workerSrc) },
 	entryPoints: ['src/main.ts'],
 	bundle: true,
-	external: ['obsidian', 'electron', ...builtins],
+	external: ['obsidian', 'electron', ...builtinModules],
 	format: 'cjs',
 	target: 'es2018',
 	logLevel: 'info',

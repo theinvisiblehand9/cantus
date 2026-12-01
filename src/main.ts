@@ -298,7 +298,7 @@ class CantusView extends ItemView {
 	togglePlay(): void {
 		if (!this.audioEl.src) {
 			// Nothing loaded yet: start with the first track in the library.
-			(this.browserEl.querySelector('.ws-track') as HTMLElement | null)?.click();
+			this.browserEl.querySelector<HTMLElement>('.ws-track')?.click();
 			return;
 		}
 		if (this.audioEl.paused) void this.audioEl.play().catch(() => this.updatePlayState());
@@ -401,7 +401,7 @@ export default class CantusPlugin extends Plugin {
 		this.registerView(VIEW_TYPE, (leaf) => new CantusView(leaf, this));
 
 		this.addRibbonIcon('music', 'Open Cantus', () => {
-			this.activateView();
+			void this.activateView();
 		});
 
 		this.addCommand({
@@ -447,11 +447,11 @@ export default class CantusPlugin extends Plugin {
 			leaf = workspace.getLeftLeaf(false)!;
 			await leaf.setViewState({ type: VIEW_TYPE, active: true });
 		}
-		workspace.revealLeaf(leaf);
+		await workspace.revealLeaf(leaf);
 	}
 
 	async loadSettings(): Promise<void> {
-		const saved = (await this.loadData()) ?? {};
+		const saved = ((await this.loadData()) ?? {}) as Partial<CantusSettings>;
 		// Settings from older versions (the unused Apple Music key) are dropped.
 		this.settings = {
 			jamsFolder: saved.jamsFolder ?? DEFAULT_SETTINGS.jamsFolder,

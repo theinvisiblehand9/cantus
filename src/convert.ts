@@ -25,6 +25,12 @@ const KBPS = 256;
 const SETTLE_MS = 1500;
 const SETTLE_TRIES = 40;
 
+// What the encoder worker sends back (see encoder.worker.ts).
+type EncoderReply =
+	| { type: 'progress'; done: number }
+	| { type: 'done'; mp3: ArrayBuffer }
+	| { type: 'error'; message: string };
+
 export function canConvert(): boolean {
 	return Platform.isDesktopApp;
 }
@@ -175,7 +181,7 @@ export class Mp3Converter {
 	private encode(channels: Float32Array[], onProgress: (done: number) => void): Promise<ArrayBuffer> {
 		const worker = this.getWorker();
 		return new Promise((resolve, reject) => {
-			worker.onmessage = (e: MessageEvent) => {
+			worker.onmessage = (e: MessageEvent<EncoderReply>) => {
 				const msg = e.data;
 				if (msg.type === 'progress') onProgress(msg.done);
 				else if (msg.type === 'done') resolve(msg.mp3);

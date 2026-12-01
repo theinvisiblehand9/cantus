@@ -13,8 +13,17 @@ interface EncodeRequest {
 	kbps: number;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const ctx = self as any;
+type WorkerReply =
+	| { type: 'progress'; done: number }
+	| { type: 'done'; mp3: ArrayBuffer }
+	| { type: 'error'; message: string };
+
+// The worker's own global scope, typed just as far as this file uses it.
+interface WorkerScope {
+	onmessage: ((e: MessageEvent<EncodeRequest>) => void) | null;
+	postMessage(message: WorkerReply, transfer?: Transferable[]): void;
+}
+const ctx = self as unknown as WorkerScope;
 
 // Float samples (-1..1) to the 16-bit integers LAME takes.
 function toInt16(src: Float32Array, start: number, end: number): Int16Array {

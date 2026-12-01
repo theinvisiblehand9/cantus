@@ -27,7 +27,122 @@ var import_obsidian2 = require("obsidian");
 
 // src/convert.ts
 var import_obsidian = require("obsidian");
-var CONVERT_EXTENSIONS = ["wav", "m4a", "aac", "ogg", "opus", "flac", "webm", "mkv", "mp4", "mov"];
+
+// src/aiff.ts
+function readExtended(view, at) {
+  const exp = (view.getUint8(at) & 127) << 8 | view.getUint8(at + 1);
+  const hi = view.getUint32(at + 2);
+  const lo = view.getUint32(at + 6);
+  if (exp === 0 && hi === 0 && lo === 0)
+    return 0;
+  const sign = view.getUint8(at) & 128 ? -1 : 1;
+  return sign * (hi * Math.pow(2, exp - 16383 - 31) + lo * Math.pow(2, exp - 16383 - 63));
+}
+function fourCC(view, at) {
+  return String.fromCharCode(view.getUint8(at), view.getUint8(at + 1), view.getUint8(at + 2), view.getUint8(at + 3));
+}
+function isAiff(data) {
+  if (data.byteLength < 12)
+    return false;
+  const v = new DataView(data);
+  const form = fourCC(v, 8);
+  return fourCC(v, 0) === "FORM" && (form === "AIFF" || form === "AIFC");
+}
+function aiffToWav(data) {
+  if (!isAiff(data))
+    return null;
+  const v = new DataView(data);
+  const isAifc = fourCC(v, 8) === "AIFC";
+  let channels = 0, frames = 0, bits = 0, rate = 0;
+  let compression = "NONE";
+  let soundStart = -1, soundEnd = -1;
+  for (let at = 12; at + 8 <= data.byteLength; ) {
+    const id = fourCC(v, at);
+    const size = v.getUint32(at + 4);
+    const body = at + 8;
+    if (id === "COMM") {
+      channels = v.getInt16(body);
+      frames = v.getUint32(body + 2);
+      bits = v.getInt16(body + 6);
+      rate = readExtended(v, body + 8);
+      if (isAifc && size >= 22)
+        compression = fourCC(v, body + 18);
+    } else if (id === "SSND") {
+      const offset = v.getUint32(body);
+      soundStart = body + 8 + offset;
+      soundEnd = Math.min(data.byteLength, body + size);
+    }
+    at = body + size + size % 2;
+  }
+  if (!channels || !rate || soundStart < 0)
+    return null;
+  const cc = compression.toLowerCase();
+  const float = cc === "fl32";
+  const little = cc === "sowt";
+  if (!(cc === "none" || little || float && bits === 32))
+    return null;
+  if (!float && ![8, 16, 24, 32].includes(bits))
+    return null;
+  const bytes = bits / 8;
+  const available = Math.floor((soundEnd - soundStart) / (bytes * channels));
+  const n = Math.min(frames || available, available) * channels;
+  const out = new ArrayBuffer(44 + n * bytes);
+  const w = new DataView(out);
+  const put = (at, s) => {
+    for (let i = 0; i < 4; i++)
+      w.setUint8(at + i, s.charCodeAt(i));
+  };
+  put(0, "RIFF");
+  w.setUint32(4, 36 + n * bytes, true);
+  put(8, "WAVE");
+  put(12, "fmt ");
+  w.setUint32(16, 16, true);
+  w.setUint16(20, float ? 3 : 1, true);
+  w.setUint16(22, channels, true);
+  w.setUint32(24, Math.round(rate), true);
+  w.setUint32(28, Math.round(rate) * channels * bytes, true);
+  w.setUint16(32, channels * bytes, true);
+  w.setUint16(34, bits, true);
+  put(36, "data");
+  w.setUint32(40, n * bytes, true);
+  const src = new Uint8Array(data, soundStart, n * bytes);
+  const dst = new Uint8Array(out, 44);
+  if (bytes === 1) {
+    for (let i = 0; i < n; i++)
+      dst[i] = src[i] + 128 & 255;
+  } else if (little) {
+    dst.set(src);
+  } else {
+    for (let i = 0; i < n * bytes; i += bytes) {
+      for (let b = 0; b < bytes; b++)
+        dst[i + b] = src[i + bytes - 1 - b];
+    }
+  }
+  return out;
+}
+
+// src/convert.ts
+var CONVERT_EXTENSIONS = [
+  "wav",
+  "m4a",
+  "m4b",
+  "aac",
+  "ogg",
+  "oga",
+  "opus",
+  "flac",
+  "webm",
+  "weba",
+  "mkv",
+  "mka",
+  "mp4",
+  "m4v",
+  "mov",
+  "3gp",
+  "aif",
+  "aiff",
+  "aifc"
+];
 var SAMPLE_RATE = 44100;
 var KBPS = 256;
 var SETTLE_MS = 1500;
@@ -35,8 +150,11 @@ var SETTLE_TRIES = 40;
 function canConvert() {
   return import_obsidian.Platform.isDesktopApp;
 }
+function isDownloadPiece(file) {
+  return /\.f\d{2,4}(-\d+)?$/.test(file.basename);
+}
 function isConvertible(file) {
-  return CONVERT_EXTENSIONS.includes(file.extension.toLowerCase());
+  return CONVERT_EXTENSIONS.includes(file.extension.toLowerCase()) && !isDownloadPiece(file);
 }
 var Mp3Converter = class {
   constructor(app) {
@@ -122,7 +240,16 @@ var Mp3Converter = class {
     }
     const notice = new import_obsidian.Notice(`Converting ${file.basename} to mp3\u2026`, 0);
     try {
-      const data = await this.app.vault.readBinary(file);
+      let data = await this.app.vault.readBinary(file);
+      if (isAiff(data)) {
+        const wav = aiffToWav(data);
+        if (!wav) {
+          notice.hide();
+          new import_obsidian.Notice(`Cantus can't read compressed AIFF files like ${file.name}, so it was left as it is.`);
+          return;
+        }
+        data = wav;
+      }
       let audio;
       try {
         audio = await new OfflineAudioContext(2, 1, SAMPLE_RATE).decodeAudioData(data);
@@ -184,7 +311,25 @@ var Mp3Converter = class {
 
 // src/main.ts
 var VIEW_TYPE = "cantus-view";
-var AUDIO_EXTENSIONS = ["mp3", "wav", "m4a", "aac", "ogg", "opus", "flac", "webm", "mkv", "mp4", "mov"];
+var AUDIO_EXTENSIONS = [
+  "mp3",
+  "wav",
+  "m4a",
+  "m4b",
+  "aac",
+  "ogg",
+  "oga",
+  "opus",
+  "flac",
+  "webm",
+  "weba",
+  "mkv",
+  "mka",
+  "mp4",
+  "m4v",
+  "mov",
+  "3gp"
+];
 var REFRESH_DEBOUNCE_MS = 400;
 var DEFAULT_SETTINGS = {
   jamsFolder: "Music",
@@ -360,7 +505,7 @@ var CantusView = class extends import_obsidian2.ItemView {
     this.renderFolderContents(folder, inner, depth + 1);
   }
   getDirectAudioFiles(folder) {
-    return folder.children.filter((c) => c instanceof import_obsidian2.TFile && AUDIO_EXTENSIONS.includes(c.extension.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name, void 0, { numeric: true }));
+    return folder.children.filter((c) => c instanceof import_obsidian2.TFile && AUDIO_EXTENSIONS.includes(c.extension.toLowerCase()) && !isDownloadPiece(c)).sort((a, b) => a.name.localeCompare(b.name, void 0, { numeric: true }));
   }
   folderHasAudio(folder) {
     if (this.getDirectAudioFiles(folder).length > 0)

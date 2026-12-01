@@ -5,12 +5,19 @@
 // beside the original, and the original goes to the trash the user has chosen
 // in Obsidian's settings, so it can be recovered.
 import { App, Notice, Platform, TFile, TFolder, normalizePath } from 'obsidian';
+import { aiffToWav, isAiff } from './aiff';
 
 // Built by esbuild.config.mjs from src/encoder.worker.ts.
 declare const ENCODER_WORKER_SRC: string;
 
-// Everything the player lists except mp3 itself.
-export const CONVERT_EXTENSIONS = ['wav', 'm4a', 'aac', 'ogg', 'opus', 'flac', 'webm', 'mkv', 'mp4', 'mov'];
+// Everything the player lists except mp3 itself, plus AIFF, which the player
+// can't play but the converter reads (via aiff.ts). Formats the browser's
+// decoder can't read (wma, wmv, avi, alac, ac3, caf, flv, mpg, ts) are left out.
+export const CONVERT_EXTENSIONS = [
+	'wav', 'm4a', 'm4b', 'aac', 'ogg', 'oga', 'opus', 'flac',
+	'webm', 'weba', 'mkv', 'mka', 'mp4', 'm4v', 'mov', '3gp',
+	'aif', 'aiff', 'aifc',
+];
 
 const SAMPLE_RATE = 44100;
 const KBPS = 256;
@@ -22,8 +29,15 @@ export function canConvert(): boolean {
 	return Platform.isDesktopApp;
 }
 
+// A piece of an unfinished download: yt-dlp fetches the picture and the
+// sound separately as "Title [id].f137.mp4" and "Title [id].f251.webm" and
+// joins them at the end, so a piece may have no sound at all.
+export function isDownloadPiece(file: TFile): boolean {
+	return /\.f\d{2,4}(-\d+)?$/.test(file.basename);
+}
+
 export function isConvertible(file: TFile): boolean {
-	return CONVERT_EXTENSIONS.includes(file.extension.toLowerCase());
+	return CONVERT_EXTENSIONS.includes(file.extension.toLowerCase()) && !isDownloadPiece(file);
 }
 
 export class Mp3Converter {
@@ -107,7 +121,16 @@ export class Mp3Converter {
 
 		const notice = new Notice(`Converting ${file.basename} to mp3…`, 0);
 		try {
-			const data = await this.app.vault.readBinary(file);
+			let data = await this.app.vault.readBinary(file);
+			if (isAiff(data)) {
+				const wav = aiffToWav(data);
+				if (!wav) {
+					notice.hide();
+					new Notice(`Cantus can't read compressed AIFF files like ${file.name}, so it was left as it is.`);
+					return;
+				}
+				data = wav;
+			}
 			let audio: AudioBuffer;
 			try {
 				// OfflineAudioContext decodes without opening a sound device, and

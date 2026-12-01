@@ -14,7 +14,7 @@ Made for practice recordings and jam sessions, but it plays any music you keep i
 - Works with your keyboard's media keys and the system's now-playing controls.
 - Updates by itself when you add, move or rename files.
 - Follows your theme's colours, light or dark, and turns off its motion when "reduce motion" is on.
-- Supports mp3, m4a, aac, wav, ogg, opus and flac, and plays the sound of webm, mkv, mp4 and mov video downloads.
+- Plays mp3, m4a, aac, wav, ogg, opus and flac, and the sound of webm, mkv, mp4, mov and 3gp videos.
 - Can turn everything you add into mp3 automatically (desktop, off by default; see below).
 
 Nothing leaves your vault: there are no accounts, no streaming services and no network calls.
@@ -27,7 +27,9 @@ Nothing leaves your vault: there are no accounts, no streaming services and no n
 
 ## Converting to mp3
 
-Turn on **Convert new files to mp3** in the settings, and any audio or video file added to the music folder becomes an mp3: the sound is read out with Obsidian's own decoder, encoded at 256 kbps, and saved beside the original, which then goes to your trash. **Convert now** does the same for the files already there.
+Turn on **Convert new files to mp3** in the settings, and any audio or video file added to the music folder becomes an mp3 (everything above, plus AIFF from GarageBand, Logic and other Mac apps): the sound is read out with Obsidian's own decoder, encoded at 256 kbps, and saved beside the original, which then goes to your trash. **Convert now** does the same for the files already there.
+
+Formats Obsidian can't decode (wma, wmv, avi, Apple Lossless, ac3, caf, flv, mpg) are left alone. Unfinished downloads (yt-dlp's `….f137.mp4` pieces) are ignored until they're complete.
 
 It runs in the desktop app only, in the background, and takes about 20–30 seconds for a 10-minute track. The mp3 files sync to your phone like any other file.
 

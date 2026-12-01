@@ -11,11 +11,14 @@ import {
 	WorkspaceLeaf,
 	setIcon,
 } from 'obsidian';
-import { Mp3Converter, canConvert, isConvertible } from './convert';
+import { Mp3Converter, canConvert, isConvertible, isDownloadPiece } from './convert';
 
 const VIEW_TYPE = 'cantus-view';
 // webm and mkv are video downloads; the audio element plays their sound track.
-const AUDIO_EXTENSIONS = ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'opus', 'flac', 'webm', 'mkv', 'mp4', 'mov'];
+const AUDIO_EXTENSIONS = [
+	'mp3', 'wav', 'm4a', 'm4b', 'aac', 'ogg', 'oga', 'opus', 'flac',
+	'webm', 'weba', 'mkv', 'mka', 'mp4', 'm4v', 'mov', '3gp',
+];
 const REFRESH_DEBOUNCE_MS = 400;
 
 interface CantusSettings {
@@ -248,7 +251,7 @@ class CantusView extends ItemView {
 
 	getDirectAudioFiles(folder: TFolder): TFile[] {
 		return folder.children
-			.filter((c): c is TFile => c instanceof TFile && AUDIO_EXTENSIONS.includes(c.extension.toLowerCase()))
+			.filter((c): c is TFile => c instanceof TFile && AUDIO_EXTENSIONS.includes(c.extension.toLowerCase()) && !isDownloadPiece(c))
 			.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 	}
 

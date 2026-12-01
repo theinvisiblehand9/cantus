@@ -1,6 +1,8 @@
-# The Woodshed
+# Cantus
 
-A music player for the audio in your Obsidian vault. Pick a folder, and The Woodshed shows everything in it as a library in the sidebar: each subfolder is a playlist, and tracks play one after another.
+*Cantus* is Latin for "song" or "playing".
+
+A music player for the audio in your Obsidian vault. Pick a folder, and Cantus shows everything in it as a library in the sidebar: each subfolder is a playlist, and tracks play one after another.
 
 Made for practice recordings and jam sessions, but it plays any music you keep in your vault.
 
@@ -19,19 +21,19 @@ Nothing leaves your vault: there are no accounts, no streaming services and no n
 
 ## Use
 
-1. Put your audio in a folder in your vault, for example `Jams`. Subfolders are fine.
-2. In **Settings → The Woodshed**, set **Jams folder** to that folder.
-3. Open the player with the music-note icon in the ribbon, or with **The Woodshed: Open player** in the command palette.
+1. Put your audio in a folder in your vault, for example `Music`. Subfolders are fine.
+2. In **Settings → Cantus**, set **Music folder** to that folder.
+3. Open the player with the music-note icon in the ribbon, or with **Cantus: Open player** in the command palette.
 
 ## Converting to mp3
 
-Turn on **Convert new files to mp3** in the settings, and any audio or video file added to the jams folder becomes an mp3: the sound is read out with Obsidian's own decoder, encoded at 256 kbps, and saved beside the original, which then goes to your trash. **Convert now** does the same for the files already there.
+Turn on **Convert new files to mp3** in the settings, and any audio or video file added to the music folder becomes an mp3: the sound is read out with Obsidian's own decoder, encoded at 256 kbps, and saved beside the original, which then goes to your trash. **Convert now** does the same for the files already there.
 
 It runs in the desktop app only, in the background, and takes about 20–30 seconds for a 10-minute track. The mp3 files sync to your phone like any other file.
 
 ## Install by hand
 
-Copy `main.js`, `manifest.json` and `styles.css` from the latest release into `<your vault>/.obsidian/plugins/woodshed/`, then turn on The Woodshed in **Settings → Community plugins**.
+Copy `main.js`, `manifest.json` and `styles.css` from the latest release into `<your vault>/.obsidian/plugins/cantus/`, then turn on Cantus in **Settings → Community plugins**.
 
 ## Build
 

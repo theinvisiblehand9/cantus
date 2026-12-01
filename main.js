@@ -1,4 +1,4 @@
-/* woodshed — built from src/main.ts, do not edit main.js by hand */
+/* cantus — built from src/main.ts, do not edit main.js by hand */
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -20,7 +20,7 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // src/main.ts
 var main_exports = {};
 __export(main_exports, {
-  default: () => WoodshedPlugin
+  default: () => CantusPlugin
 });
 module.exports = __toCommonJS(main_exports);
 var import_obsidian2 = require("obsidian");
@@ -117,7 +117,7 @@ var Mp3Converter = class {
       return;
     const target = (0, import_obsidian.normalizePath)(`${(_b = (_a = file.parent) == null ? void 0 : _a.path) != null ? _b : ""}/${file.basename}.mp3`);
     if (this.app.vault.getAbstractFileByPath(target)) {
-      new import_obsidian.Notice(`The Woodshed: ${file.basename}.mp3 already exists, so ${file.name} was left as it is.`);
+      new import_obsidian.Notice(`Cantus: ${file.basename}.mp3 already exists, so ${file.name} was left as it is.`);
       return;
     }
     const notice = new import_obsidian.Notice(`Converting ${file.basename} to mp3\u2026`, 0);
@@ -128,7 +128,7 @@ var Mp3Converter = class {
         audio = await new OfflineAudioContext(2, 1, SAMPLE_RATE).decodeAudioData(data);
       } catch (e) {
         notice.hide();
-        new import_obsidian.Notice(`The Woodshed couldn't read the audio in ${file.name}, so it was left as it is.`);
+        new import_obsidian.Notice(`Cantus couldn't read the audio in ${file.name}, so it was left as it is.`);
         return;
       }
       const channels = [];
@@ -141,7 +141,7 @@ var Mp3Converter = class {
         return;
       if (this.app.vault.getAbstractFileByPath(target)) {
         notice.hide();
-        new import_obsidian.Notice(`The Woodshed: ${file.basename}.mp3 appeared meanwhile, so ${file.name} was left as it is.`);
+        new import_obsidian.Notice(`Cantus: ${file.basename}.mp3 appeared meanwhile, so ${file.name} was left as it is.`);
         return;
       }
       await this.app.vault.createBinary(target, mp3);
@@ -151,7 +151,7 @@ var Mp3Converter = class {
       new import_obsidian.Notice(`Converted ${file.basename} to mp3.`);
     } catch (err) {
       notice.hide();
-      new import_obsidian.Notice(`The Woodshed couldn't convert ${file.name}: ${err instanceof Error ? err.message : String(err)}`);
+      new import_obsidian.Notice(`Cantus couldn't convert ${file.name}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
   getWorker() {
@@ -183,11 +183,11 @@ var Mp3Converter = class {
 };
 
 // src/main.ts
-var VIEW_TYPE = "woodshed-view";
+var VIEW_TYPE = "cantus-view";
 var AUDIO_EXTENSIONS = ["mp3", "wav", "m4a", "aac", "ogg", "opus", "flac", "webm", "mkv", "mp4", "mov"];
 var REFRESH_DEBOUNCE_MS = 400;
 var DEFAULT_SETTINGS = {
-  jamsFolder: "Jams",
+  jamsFolder: "Music",
   convertToMp3: false
 };
 function formatTime(sec) {
@@ -199,7 +199,7 @@ function formatTime(sec) {
   const s = String(total % 60).padStart(2, "0");
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 }
-var WoodshedView = class extends import_obsidian2.ItemView {
+var CantusView = class extends import_obsidian2.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.currentPlaylist = [];
@@ -217,7 +217,7 @@ var WoodshedView = class extends import_obsidian2.ItemView {
     return VIEW_TYPE;
   }
   getDisplayText() {
-    return "The Woodshed";
+    return "Cantus";
   }
   getIcon() {
     return "music";
@@ -225,9 +225,9 @@ var WoodshedView = class extends import_obsidian2.ItemView {
   async onOpen() {
     const container = this.containerEl.children[1];
     container.empty();
-    container.addClass("woodshed-container");
+    container.addClass("cantus-container");
     const header = container.createDiv({ cls: "ws-header" });
-    header.createDiv({ cls: "ws-title", text: "The Woodshed" });
+    header.createDiv({ cls: "ws-title", text: "Cantus" });
     this.countEl = header.createDiv({ cls: "ws-count" });
     this.cardEl = container.createDiv({ cls: "ws-player ws-idle" });
     const top = this.cardEl.createDiv({ cls: "ws-player-top" });
@@ -300,11 +300,11 @@ var WoodshedView = class extends import_obsidian2.ItemView {
       this.countEl.setText("");
       const empty = this.browserEl.createDiv({ cls: "ws-empty" });
       empty.createDiv({ text: `Folder not found: ${this.rootPath}` });
-      empty.createDiv({ cls: "ws-empty-hint", text: "Set the jams folder in Settings \u2192 The Woodshed." });
+      empty.createDiv({ cls: "ws-empty-hint", text: "Set the music folder in Settings \u2192 Cantus." });
       return;
     }
     const total = this.countAudioRecursive(rootFolder);
-    this.countEl.setText(total ? `${total} ${total === 1 ? "jam" : "jams"}` : "");
+    this.countEl.setText(total ? `${total} ${total === 1 ? "track" : "tracks"}` : "");
     if (total === 0) {
       this.browserEl.createDiv({ cls: "ws-empty", text: "No audio files yet." });
       return;
@@ -379,7 +379,7 @@ var WoodshedView = class extends import_obsidian2.ItemView {
   albumName(file) {
     const parent = file.parent;
     if (!parent || parent.path === this.rootPath)
-      return "The Woodshed";
+      return "Cantus";
     return parent.name;
   }
   playCurrent() {
@@ -398,7 +398,7 @@ var WoodshedView = class extends import_obsidian2.ItemView {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: file.basename,
         artist: this.albumName(file),
-        album: "The Woodshed"
+        album: "Cantus"
       });
     }
   }
@@ -491,7 +491,7 @@ var WoodshedView = class extends import_obsidian2.ItemView {
     }
   }
 };
-var WoodshedPlugin = class extends import_obsidian2.Plugin {
+var CantusPlugin = class extends import_obsidian2.Plugin {
   constructor() {
     super(...arguments);
     this.settings = DEFAULT_SETTINGS;
@@ -503,16 +503,16 @@ var WoodshedPlugin = class extends import_obsidian2.Plugin {
   }
   async onload() {
     await this.loadSettings();
-    this.registerView(VIEW_TYPE, (leaf) => new WoodshedView(leaf, this));
-    this.addRibbonIcon("music", "Open The Woodshed", () => {
+    this.registerView(VIEW_TYPE, (leaf) => new CantusView(leaf, this));
+    this.addRibbonIcon("music", "Open Cantus", () => {
       this.activateView();
     });
     this.addCommand({
-      id: "open-woodshed",
+      id: "open-player",
       name: "Open player",
       callback: () => this.activateView()
     });
-    this.addSettingTab(new WoodshedSettingTab(this.app, this));
+    this.addSettingTab(new CantusSettingTab(this.app, this));
     if (canConvert()) {
       this.converter = new Mp3Converter(this.app);
       this.app.workspace.onLayoutReady(() => {
@@ -560,7 +560,7 @@ var WoodshedPlugin = class extends import_obsidian2.Plugin {
     await this.saveData(this.settings);
   }
 };
-var WoodshedSettingTab = class extends import_obsidian2.PluginSettingTab {
+var CantusSettingTab = class extends import_obsidian2.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -568,7 +568,7 @@ var WoodshedSettingTab = class extends import_obsidian2.PluginSettingTab {
   display() {
     const { containerEl } = this;
     containerEl.empty();
-    new import_obsidian2.Setting(containerEl).setName("Jams folder").setDesc("Vault-relative folder the sidebar browses and plays as playlists.").addText(
+    new import_obsidian2.Setting(containerEl).setName("Music folder").setDesc("Vault-relative folder the sidebar browses and plays as playlists.").addText(
       (text) => text.setPlaceholder(DEFAULT_SETTINGS.jamsFolder).setValue(this.plugin.settings.jamsFolder).onChange(async (value) => {
         this.plugin.settings.jamsFolder = value.trim() || DEFAULT_SETTINGS.jamsFolder;
         await this.plugin.saveSettings();
@@ -576,7 +576,7 @@ var WoodshedSettingTab = class extends import_obsidian2.PluginSettingTab {
     );
     const desktop = canConvert();
     new import_obsidian2.Setting(containerEl).setName("Convert new files to mp3").setDesc(
-      desktop ? "Audio and video files added to the jams folder (webm, mkv, mp4, m4a, flac, wav and others) become mp3 files. The original goes to the trash. Long recordings take a minute or so each." : "Available in the desktop app. The mp3 files it makes sync to your phone like any other file."
+      desktop ? "Audio and video files added to the music folder (webm, mkv, mp4, m4a, flac, wav and others) become mp3 files. The original goes to the trash. Long recordings take a minute or so each." : "Available in the desktop app. The mp3 files it makes sync to your phone like any other file."
     ).addToggle(
       (toggle) => toggle.setDisabled(!desktop).setValue(desktop && this.plugin.settings.convertToMp3).onChange(async (value) => {
         this.plugin.settings.convertToMp3 = value;
@@ -584,10 +584,10 @@ var WoodshedSettingTab = class extends import_obsidian2.PluginSettingTab {
       })
     );
     if (desktop) {
-      new import_obsidian2.Setting(containerEl).setName("Convert existing files").setDesc("Converts the files already in the jams folder that are not mp3, the same way.").addButton(
+      new import_obsidian2.Setting(containerEl).setName("Convert existing files").setDesc("Converts the files already in the music folder that are not mp3, the same way.").addButton(
         (button) => button.setButtonText("Convert now").onClick(() => {
           const n = this.plugin.convertExisting();
-          new import_obsidian2.Notice(n ? `The Woodshed: converting ${n} file${n === 1 ? "" : "s"} to mp3.` : "The Woodshed: no files to convert.");
+          new import_obsidian2.Notice(n ? `Cantus: converting ${n} file${n === 1 ? "" : "s"} to mp3.` : "Cantus: no files to convert.");
         })
       );
     }

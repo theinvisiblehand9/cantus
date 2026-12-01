@@ -13,19 +13,19 @@ import {
 } from 'obsidian';
 import { Mp3Converter, canConvert, isConvertible } from './convert';
 
-const VIEW_TYPE = 'woodshed-view';
+const VIEW_TYPE = 'cantus-view';
 // webm and mkv are video downloads; the audio element plays their sound track.
 const AUDIO_EXTENSIONS = ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'opus', 'flac', 'webm', 'mkv', 'mp4', 'mov'];
 const REFRESH_DEBOUNCE_MS = 400;
 
-interface WoodshedSettings {
+interface CantusSettings {
 	jamsFolder: string;
 	// Turn new non-mp3 files in the folder into mp3 (desktop only).
 	convertToMp3: boolean;
 }
 
-const DEFAULT_SETTINGS: WoodshedSettings = {
-	jamsFolder: 'Jams',
+const DEFAULT_SETTINGS: CantusSettings = {
+	jamsFolder: 'Music',
 	convertToMp3: false,
 };
 
@@ -39,15 +39,15 @@ function formatTime(sec: number): string {
 	return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
-// The Woodshed, styled after Apple Music (2026-11-27): a large title, a
+// Cantus, styled after Apple Music (2026-11-27): a large title, a
 // now-playing card (artwork tile that shrinks on pause, a thin scrubber
 // with elapsed and remaining time, round transport buttons), and the
 // library as a grouped inset list with folders that fold open and an
 // equaliser in place of the track number for the song playing. The
 // native audio element is hidden; the card drives it. Media keys and the
 // macOS Now Playing widget work through the Media Session API.
-class WoodshedView extends ItemView {
-	plugin: WoodshedPlugin;
+class CantusView extends ItemView {
+	plugin: CantusPlugin;
 	currentPlaylist: TFile[] = [];
 	currentIndex = -1;
 	refreshTimer: number | null = null;
@@ -67,7 +67,7 @@ class WoodshedView extends ItemView {
 	audioEl!: HTMLAudioElement;
 	browserEl!: HTMLDivElement;
 
-	constructor(leaf: WorkspaceLeaf, plugin: WoodshedPlugin) {
+	constructor(leaf: WorkspaceLeaf, plugin: CantusPlugin) {
 		super(leaf);
 		this.plugin = plugin;
 	}
@@ -81,7 +81,7 @@ class WoodshedView extends ItemView {
 	}
 
 	getDisplayText(): string {
-		return 'The Woodshed';
+		return 'Cantus';
 	}
 
 	getIcon(): string {
@@ -91,10 +91,10 @@ class WoodshedView extends ItemView {
 	async onOpen(): Promise<void> {
 		const container = this.containerEl.children[1] as HTMLElement;
 		container.empty();
-		container.addClass('woodshed-container');
+		container.addClass('cantus-container');
 
 		const header = container.createDiv({ cls: 'ws-header' });
-		header.createDiv({ cls: 'ws-title', text: 'The Woodshed' });
+		header.createDiv({ cls: 'ws-title', text: 'Cantus' });
 		this.countEl = header.createDiv({ cls: 'ws-count' });
 
 		// ---- Now playing ----
@@ -148,7 +148,7 @@ class WoodshedView extends ItemView {
 		this.renderTree();
 		this.setupMediaSession();
 
-		// Auto-refresh the tree whenever files/folders change under the jams root,
+		// Auto-refresh the tree whenever files/folders change under the music folder,
 		// so songs dropped onto the filesystem show up without a manual refresh.
 		const scheduleRefresh = (path: string, oldPath?: string) => {
 			if (!this.isUnderRoot(path) && !this.isUnderRoot(oldPath)) return;
@@ -179,11 +179,11 @@ class WoodshedView extends ItemView {
 			this.countEl.setText('');
 			const empty = this.browserEl.createDiv({ cls: 'ws-empty' });
 			empty.createDiv({ text: `Folder not found: ${this.rootPath}` });
-			empty.createDiv({ cls: 'ws-empty-hint', text: 'Set the jams folder in Settings → The Woodshed.' });
+			empty.createDiv({ cls: 'ws-empty-hint', text: 'Set the music folder in Settings → Cantus.' });
 			return;
 		}
 		const total = this.countAudioRecursive(rootFolder);
-		this.countEl.setText(total ? `${total} ${total === 1 ? 'jam' : 'jams'}` : '');
+		this.countEl.setText(total ? `${total} ${total === 1 ? 'track' : 'tracks'}` : '');
 		if (total === 0) {
 			this.browserEl.createDiv({ cls: 'ws-empty', text: 'No audio files yet.' });
 			return;
@@ -268,7 +268,7 @@ class WoodshedView extends ItemView {
 	// The folder a track sits in, as the card's second line.
 	albumName(file: TFile): string {
 		const parent = file.parent;
-		if (!parent || parent.path === this.rootPath) return 'The Woodshed';
+		if (!parent || parent.path === this.rootPath) return 'Cantus';
 		return parent.name;
 	}
 
@@ -287,7 +287,7 @@ class WoodshedView extends ItemView {
 			navigator.mediaSession.metadata = new MediaMetadata({
 				title: file.basename,
 				artist: this.albumName(file),
-				album: 'The Woodshed',
+				album: 'Cantus',
 			});
 		}
 	}
@@ -383,8 +383,8 @@ class WoodshedView extends ItemView {
 	}
 }
 
-export default class WoodshedPlugin extends Plugin {
-	settings: WoodshedSettings = DEFAULT_SETTINGS;
+export default class CantusPlugin extends Plugin {
+	settings: CantusSettings = DEFAULT_SETTINGS;
 	converter: Mp3Converter | null = null;
 
 	isUnderJams(path?: string): boolean {
@@ -395,21 +395,21 @@ export default class WoodshedPlugin extends Plugin {
 	async onload(): Promise<void> {
 		await this.loadSettings();
 
-		this.registerView(VIEW_TYPE, (leaf) => new WoodshedView(leaf, this));
+		this.registerView(VIEW_TYPE, (leaf) => new CantusView(leaf, this));
 
-		this.addRibbonIcon('music', 'Open The Woodshed', () => {
+		this.addRibbonIcon('music', 'Open Cantus', () => {
 			this.activateView();
 		});
 
 		this.addCommand({
-			id: 'open-woodshed',
+			id: 'open-player',
 			name: 'Open player',
 			callback: () => this.activateView(),
 		});
 
-		this.addSettingTab(new WoodshedSettingTab(this.app, this));
+		this.addSettingTab(new CantusSettingTab(this.app, this));
 
-		// Files that land in the jams folder (added, or moved in from elsewhere)
+		// Files that land in the music folder (added, or moved in from elsewhere)
 		// get converted when the setting is on. Registered after the layout is
 		// ready, because Obsidian reports every existing file as "created" while
 		// it loads the vault.
@@ -461,10 +461,10 @@ export default class WoodshedPlugin extends Plugin {
 	}
 }
 
-class WoodshedSettingTab extends PluginSettingTab {
-	plugin: WoodshedPlugin;
+class CantusSettingTab extends PluginSettingTab {
+	plugin: CantusPlugin;
 
-	constructor(app: App, plugin: WoodshedPlugin) {
+	constructor(app: App, plugin: CantusPlugin) {
 		super(app, plugin);
 		this.plugin = plugin;
 	}
@@ -474,7 +474,7 @@ class WoodshedSettingTab extends PluginSettingTab {
 		containerEl.empty();
 
 		new Setting(containerEl)
-			.setName('Jams folder')
+			.setName('Music folder')
 			.setDesc('Vault-relative folder the sidebar browses and plays as playlists.')
 			.addText((text) =>
 				text
@@ -491,7 +491,7 @@ class WoodshedSettingTab extends PluginSettingTab {
 			.setName('Convert new files to mp3')
 			.setDesc(
 				desktop
-					? 'Audio and video files added to the jams folder (webm, mkv, mp4, m4a, flac, wav and others) become mp3 files. The original goes to the trash. Long recordings take a minute or so each.'
+					? 'Audio and video files added to the music folder (webm, mkv, mp4, m4a, flac, wav and others) become mp3 files. The original goes to the trash. Long recordings take a minute or so each.'
 					: 'Available in the desktop app. The mp3 files it makes sync to your phone like any other file.'
 			)
 			.addToggle((toggle) =>
@@ -507,11 +507,11 @@ class WoodshedSettingTab extends PluginSettingTab {
 		if (desktop) {
 			new Setting(containerEl)
 				.setName('Convert existing files')
-				.setDesc('Converts the files already in the jams folder that are not mp3, the same way.')
+				.setDesc('Converts the files already in the music folder that are not mp3, the same way.')
 				.addButton((button) =>
 					button.setButtonText('Convert now').onClick(() => {
 						const n = this.plugin.convertExisting();
-						new Notice(n ? `The Woodshed: converting ${n} file${n === 1 ? '' : 's'} to mp3.` : 'The Woodshed: no files to convert.');
+						new Notice(n ? `Cantus: converting ${n} file${n === 1 ? '' : 's'} to mp3.` : 'Cantus: no files to convert.');
 					})
 				);
 		}

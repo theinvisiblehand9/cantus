@@ -1,6 +1,6 @@
 {
-  "name": "woodshed",
-  "version": "1.5.0",
+  "name": "cantus",
+  "version": "1.6.0",
   "description": "Play the music in a vault folder from a sidebar library, and optionally turn new files into mp3.",
   "main": "main.js",
   "scripts": {

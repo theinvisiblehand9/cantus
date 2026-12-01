@@ -1,4 +1,4 @@
-// Converting non-mp3 files in the jams folder to mp3 (desktop only, opt-in).
+// Converting non-mp3 files in the music folder to mp3 (desktop only, opt-in).
 //
 // The audio is decoded with the browser's own decoder (decodeAudioData, which
 // reads the sound out of video files too), encoded to mp3 in a worker, saved
@@ -101,7 +101,7 @@ export class Mp3Converter {
 		if (!(await this.waitUntilSettled(file)) || this.stopped) return;
 		const target = normalizePath(`${file.parent?.path ?? ''}/${file.basename}.mp3`);
 		if (this.app.vault.getAbstractFileByPath(target)) {
-			new Notice(`The Woodshed: ${file.basename}.mp3 already exists, so ${file.name} was left as it is.`);
+			new Notice(`Cantus: ${file.basename}.mp3 already exists, so ${file.name} was left as it is.`);
 			return;
 		}
 
@@ -115,7 +115,7 @@ export class Mp3Converter {
 				audio = await new OfflineAudioContext(2, 1, SAMPLE_RATE).decodeAudioData(data);
 			} catch {
 				notice.hide();
-				new Notice(`The Woodshed couldn't read the audio in ${file.name}, so it was left as it is.`);
+				new Notice(`Cantus couldn't read the audio in ${file.name}, so it was left as it is.`);
 				return;
 			}
 			const channels: Float32Array[] = [];
@@ -128,7 +128,7 @@ export class Mp3Converter {
 			// The original may have been moved or renamed while we worked.
 			if (this.app.vault.getAbstractFileByPath(target)) {
 				notice.hide();
-				new Notice(`The Woodshed: ${file.basename}.mp3 appeared meanwhile, so ${file.name} was left as it is.`);
+				new Notice(`Cantus: ${file.basename}.mp3 appeared meanwhile, so ${file.name} was left as it is.`);
 				return;
 			}
 			await this.app.vault.createBinary(target, mp3);
@@ -137,7 +137,7 @@ export class Mp3Converter {
 			new Notice(`Converted ${file.basename} to mp3.`);
 		} catch (err) {
 			notice.hide();
-			new Notice(`The Woodshed couldn't convert ${file.name}: ${err instanceof Error ? err.message : String(err)}`);
+			new Notice(`Cantus couldn't convert ${file.name}: ${err instanceof Error ? err.message : String(err)}`);
 		}
 	}
 
